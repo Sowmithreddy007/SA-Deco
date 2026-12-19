@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>NOSTALGIA — St. Peter's Open-Air Auditorium 3D Plan</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "./vendor/three.module.min.js",
+        "three/addons/controls/OrbitControls.js": "./vendor/OrbitControls.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="stage-wrap">
+    <canvas id="scene-canvas"></canvas>
+
+    <!-- Draggable Before/After Split Divider (visible only in Split mode) -->
+    <div id="wipe-line" class="hidden" aria-label="Before and after split divider">
+      <div class="wipe-tag wipe-left">PAST SETUP</div>
+      <div class="wipe-tag wipe-right">NEW PLAN</div>
+      <button id="wipe-handle" type="button" title="Drag to compare Past vs New">↔</button>
+    </div>
+
+    <!-- Projected 3D Vendor Dimension Pins -->
+    <div id="callout-layer" class="hidden" aria-hidden="true"></div>
+
+    <!-- Minimal Top Title Overlay (Single unbroken Bebas Neue line) -->
+    <header id="title-bar">
+      <div class="brand-lockup">
+        <span class="brand-word">NOSTALGIA</span>
+        <span class="brand-rule"></span>
+        <span class="brand-meta">St. Peter's Open-Air Auditorium · 3D Decor Spec</span>
+      </div>
+      <div class="top-pills">
+        <button id="live-budget-pill" class="pill pill-accent pill-btn-pill" type="button" title="Open Budget & Vendor Specs">
+          ₹23,200 · Cloth Primary
+        </button>
+        <button id="btn-guide" class="pill pill-btn pill-help" type="button" title="Quick guide — how to navigate & explore" aria-label="Quick guide">?</button>
+        <button id="btn-drawer" class="pill pill-btn" type="button">
+          Budget &amp; Specs
+        </button>
+      </div>
+    </header>
+
+    <!-- Tour Caption Overlay (subtle cinema lower-third during auto-tour) -->
+    <div id="tour-caption" class="hidden">
+      <div id="tour-shot-label">01 · COLD OPEN</div>
+      <div id="tour-shot-title">Open-Air Auditorium — Real Scale Recognition</div>
+      <div id="tour-progress-track"><div id="tour-progress-fill"></div></div>
+    </div>
+
+    <!-- Quick Camera View Strip (top-right subtle vertical rail on desktop, compact row on narrow) -->
+    <nav id="cam-rail" aria-label="Camera views">
+      <button type="button" class="cam-btn active" data-cam="hero">Hero</button>
+      <button type="button" class="cam-btn" data-cam="stage">Stage</button>
+      <button type="button" class="cam-btn" data-cam="canopy">Canopy</button>
+      <button type="button" class="cam-btn" data-cam="portal">Portal</button>
+      <button type="button" class="cam-btn" data-cam="booth1">Booth 1</button>
+      <button type="button" class="cam-btn" data-cam="sunbooth">Sun Booth</button>
+      <button type="button" class="cam-btn" data-cam="food">Food</button>
+      <button type="button" class="cam-btn" data-cam="entry">Entry</button>
+      <button type="button" class="cam-btn" data-cam="arch">Arch</button>
+      <button type="button" class="cam-btn" data-cam="top">Plan</button>
+    </nav>
+
+    <!-- Recording Status Indicator -->
+    <div id="rec-badge" class="hidden">
+      <span class="rec-dot"></span> Recording Tour… <span id="rec-pct">0%</span>
+    </div>
+
+    <!-- Loading Overlay -->
+    <div id="loader">
+      <div class="loader-word">NOSTALGIA</div>
+      <div class="loader-sub">Building St. Peter's Open-Air Auditorium (18m × 40m × 17.8m)…</div>
+    </div>
+
+    <!-- 6-Prototype Selector Strip (keeps original Cloth & Lanterns untouched + 4 themed add-ons!) -->
+    <nav id="proto-strip" aria-label="Decor prototypes">
+      <button type="button" data-overhead="cloth" class="proto-btn active"><span class="p-dot" style="background:#efe6d5"></span>01 Cloth</button>
+      <button type="button" data-overhead="lanterns" class="proto-btn"><span class="p-dot" style="background:#c46a4a"></span>02 Lanterns</button>
+      <button type="button" data-overhead="blueprint" class="proto-btn"><span class="p-dot" style="background:#4b8fd4"></span>03 Blueprint</button>
+      <button type="button" data-overhead="cinema" class="proto-btn"><span class="p-dot" style="background:#a82c2b"></span>04 35mm Film</button>
+      <button type="button" data-overhead="campus" class="proto-btn"><span class="p-dot" style="background:#3e6e58"></span>05 Chalkboard</button>
+      <button type="button" data-overhead="deccan" class="proto-btn"><span class="p-dot" style="background:#d49535"></span>06 Deccan</button>
+      <button type="button" data-overhead="capsule" class="proto-btn"><span class="p-dot" style="background:#b33a32"></span>07 Capsule</button>
+    </nav>
+
+    <!-- Minimal Bottom Control Dock -->
+    <footer id="dock">
+      <div class="dock-group">
+        <span class="dock-label">Compare</span>
+        <div class="seg" role="group" aria-label="Compare Past vs New">
+          <button type="button" data-compare="past">Past</button>
+          <button type="button" data-compare="split">Wipe</button>
+          <button type="button" data-compare="new" class="active">New</button>
+        </div>
+      </div>
+
+      <div class="dock-divider"></div>
+
+      <div class="dock-group">
+        <span class="dock-label">Partitions</span>
+        <div class="seg" role="group" aria-label="Wine-red mesh partition placement">
+          <button type="button" data-curtain="off">Off</button>
+          <button type="button" data-curtain="cross" class="active" title="Center vertical divider at 18 cm step (Court 1 ↔ Court 2)">Center</button>
+          <button type="button" data-curtain="walkway" title="Spaced vertical wine-mesh strips along left & right edges of the center walkway">Walkway</button>
+          <button type="button" data-curtain="both" title="Both Center divider + Walkway-side vertical partitions">Both</button>
+        </div>
+      </div>
+
+      <div class="dock-divider"></div>
+
+      <div class="dock-group">
+        <span class="dock-label">Lights</span>
+        <div class="seg" role="group" aria-label="Backup lighting rig">
+          <button type="button" id="btn-bulbs" title="Toggle backup Edison bulb rig — auto-turns stadium Floods OFF when ON">Bulbs</button>
+        </div>
+      </div>
+
+      <div class="dock-divider"></div>
+
+      <div class="dock-group">
+        <span class="dock-label">Layout</span>
+        <div class="seg" role="group" aria-label="Seating layout">
+          <button type="button" data-layout="courts" class="active" title="Court 1 Seating · Court 2 Food + Booth #1 · Court 3 Reg + Sun-Kissed Booth #2">3-Court</button>
+          <button type="button" data-layout="seated">240 Seated</button>
+          <button type="button" data-layout="mingling">Mingling</button>
+        </div>
+      </div>
+
+      <div class="dock-divider"></div>
+
+      <div class="dock-group dock-time">
+        <span class="dock-label">
+          Clock <strong id="clock-readout">7:00 PM</strong>
+        </span>
+        <div class="time-row">
+          <input id="time-slider" type="range" min="12" max="20" step="0.05" value="19" aria-label="Time of day" />
+          <div class="mini-chips">
+            <button type="button" data-time="12.5" title="12:30 PM Daylight">12P</button>
+            <button type="button" data-time="17.5" title="5:30 PM Dusk">5:30</button>
+            <button type="button" data-time="19.2" title="7:12 PM Night / Stadium">7P</button>
+            <button type="button" id="btn-floods" class="active" title="Toggle overhead 6500K stadium floodlights">Floods</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="dock-divider"></div>
+
+      <div class="dock-group dock-actions">
+        <button id="btn-tour" type="button" class="action-btn action-primary">▶ Tour 42s</button>
+        <button id="btn-people" type="button" class="action-btn" title="Show/hide human scale silhouettes">Scale</button>
+        <button id="btn-pins" type="button" class="action-btn" title="Show/hide 3D ft/m vendor dimension callouts">Dims</button>
+      </div>
+    </footer>
+
+    <!-- Side Drawer: Budget, Vendor Spec & Export -->
+    <aside id="spec-drawer" class="hidden" aria-label="Budget breakdown and vendor specifications">
+      <div class="drawer-head">
+        <div>
+          <div class="drawer-kicker">VENDOR SPEC &amp; COST SHEET</div>
+          <h2 id="drawer-title">Cloth Swags (Primary Plan)</h2>
+        </div>
+        <button id="btn-close-drawer" type="button" class="icon-close" aria-label="Close panel">✕</button>
+      </div>
+
+      <div class="drawer-body">
+        <section class="budget-summary">
+          <div class="budget-nums">
+            <div>
+              <div class="stat-label">Estimated Total</div>
+              <div id="drawer-total" class="stat-value">₹23,200</div>
+            </div>
+            <div class="budget-right">
+              <div class="stat-label">Cap Target</div>
+              <div class="stat-cap">₹20,000 – ₹25,000</div>
+            </div>
+          </div>
+          <div class="budget-bar-bg">
+            <div id="drawer-bar" class="budget-bar-fill"></div>
+          </div>
+          <div id="drawer-note" class="budget-note"></div>
+        </section>
+
+        <section>
+          <h3 class="sec-h">Line-Item Estimate (Hyd Indicative)</h3>
+          <div id="budget-table"></div>
+        </section>
+
+        <section>
+          <h3 class="sec-h">Verified Venue Geometry (ft / m)</h3>
+          <ul class="geo-list">
+            <li><span>Courtyard Width (wall–wall)</span><strong>59 ft · 18.0 m</strong></li>
+            <li><span>Stage Deck (W × D × H)</span><strong>59 × 26 × 2.8 ft · 18 × 8 × 0.85 m</strong></li>
+            <li><span>Lower Court (stage → step)</span><strong>49 ft · 15.0 m</strong></li>
+            <li><span>Mid-Court Maroon Step</span><strong>7 in · 0.18 m rise</strong></li>
+            <li><span>Upper Court (step → open arch)</span><strong>56 ft · 17.0 m</strong></li>
+            <li><span>Eaves / Roof Truss Apex</span><strong>45 ft / 58 ft · 13.8 / 17.8 m</strong></li>
+            <li><span>1st-Fl. Rigging Windows</span><strong>18 ft · 5.5 m (top bar)</strong></li>
+            <li><span>Hero Backdrop (matte star-flex)</span><strong>20 × 9.5 ft · 6.1 × 2.9 m</strong></li>
+          </ul>
+          <p class="caveat">
+            Measurements are estimated from the Panoee 360° tour &amp; real Nostalgia photos — confirm exact width, brick recess, and 1st-floor window spans with a tape before printing or cutting cloth.
+          </p>
+        </section>
+
+        <section>
+          <h3 class="sec-h">Rigging &amp; Safety Rules</h3>
+          <ul class="rules-list">
+            <li>Hand-tie lines from <strong>1st-floor barred windows only</strong> (zero ladders above 10 ft, zero roof-truss tying, zero AC-unit tie-offs).</li>
+            <li>Maintain ~75–80% open gaps on cloth swags. <strong>Skip cloth &amp; switch to Lanterns if wind gusts &gt;25 km/h.</strong></li>
+            <li>Order <strong>matte black-back / star flex only</strong> — glossy PVC glares white under overhead stadium floods.</li>
+            <li>Stick <strong>radium glow tape</strong> along the 18 cm mid-court step and all 5 left/right stage steps before 5:30 PM.</li>
+            <li>Keep PA speakers off lighting circuits &amp; tilted downward to cut corrugated-roof echo.</li>
+          </ul>
+        </section>
+
+        <section>
+          <h3 class="sec-h">Photo Booth Designs (Both Built in 3D)</h3>
+          <ul class="rules-list">
+            <li><strong>Booth #1 — Signature Arch (Court 2, Shaded · 10 × 8 ft):</strong> Oxblood arch backdrop + fluted terracotta side-wing + low wooden bench (fits 4–6 alumni) + twin palms. Works equally well at 12 PM &amp; 7 PM stadium lights.</li>
+            <li><strong>Booth #2 — Sun-Kissed Linen Arch (Court 3, Sunlit · 10 × 8.4 ft):</strong> Open teak gantry (<em>no solid dark wall!</em>) + sheer ivory <em>kora</em> linen curtain + 7 vertical shadow slats facing the open arch. <em>Shoot facing +Z at 12–5 PM for dreamy backlit rim glow!</em></li>
+          </ul>
+        </section>
+
+        <section>
+          <h3 class="sec-h">Export for Team &amp; Vendor</h3>
+          <div class="export-grid">
+            <button id="exp-still" type="button" class="exp-btn">Save Viewport PNG Still</button>
+            <button id="exp-plan" type="button" class="exp-btn">Vendor Top-Down Plan PNG</button>
+            <button id="exp-booths" type="button" class="exp-btn">Photo Booth Build Sheet PNG</button>
+            <button id="exp-csv" type="button" class="exp-btn">Bill of Quantities (.CSV)</button>
+            <button id="exp-video" type="button" class="exp-btn exp-btn-accent">Record 42s Tour Video (.WebM)</button>
+          </div>
+          <div id="export-status" class="export-status"></div>
+        </section>
+      </div>
+    </aside>
+
+    <!-- Compact Non-Blocking First-Time Visitor Guide (dismissible, saved in localStorage, reopenable via ?) -->
+    <section id="guide-card" class="hidden" aria-label="Quick navigation guide">
+      <div class="guide-head">
+        <div>
+          <div class="guide-kicker">FIRST TIME HERE?</div>
+          <h2 class="guide-title">How to get the most out of this 3D plan</h2>
+        </div>
+        <button id="btn-guide-close" type="button" class="icon-close guide-x" aria-label="Dismiss guide">✕</button>
+      </div>
+      <ul class="guide-list">
+        <li><strong>01 · Compare &amp; Themes:</strong> Switch <b>01 Cloth → 07 Capsule</b> along the lower strip, or drag <b>Past | Wipe | New</b> to compare against past years.</li>
+        <li><strong>02 · Zones, Partitions &amp; Time:</strong> Toggle <b>3-Court / 240 Seated / Mingling</b>, test <b>Partitions</b> (Center, Walkway, Both), scrub <b>Clock</b> (12–8 PM), or tap <b>Bulbs</b> <em>(auto-turns Floods off)</em>.</li>
+        <li><strong>03 · Navigate:</strong> Drag to orbit · pinch/scroll to zoom · right-drag to pan — or tap the camera shortcuts (<b>Booth 1</b>, <b>Sun Booth</b>, <b>Food</b>, <b>Entry</b>, <b>Portal</b>, <b>Plan</b>).</li>
+        <li><strong>04 · Tour &amp; Vendor Files:</strong> Run <b>▶ Tour 42s</b> for an auto-walkthrough, or open <b>Budget &amp; Specs</b> for ₹ estimates, Vendor Plan PNG, Booth Build Sheet &amp; CSV.</li>
+      </ul>
+      <div class="guide-actions">
+        <button id="btn-guide-ok" type="button" class="guide-btn guide-btn-primary">Got it, explore</button>
+        <button id="btn-guide-tour" type="button" class="guide-btn">▶ Play 42s Tour</button>
+      </div>
+    </section>
+
+    <div id="orbit-hint">Drag to orbit · Scroll to zoom · Right-drag to pan</div>
+  </div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
